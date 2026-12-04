@@ -4,121 +4,120 @@ from secrets import token_hex
 
 from flask import Flask, flash, redirect, render_template, request, url_for
 
-from armazenamento import Armazenamento, ErroArmazenamento
-from dominio import (
-    ABERTO,
-    CONCLUIDO,
-    EM_ATENDIMENTO,
-    TRANSICOES,
-    ErroDominio,
-    cadastrar_chamado,
-    cadastrar_servico,
-    consultar_chamados,
-    mudar_status,
+from domain import (
+    ALLOWED_TRANSITIONS,
+    STATUS_LABELS,
+    DomainError,
+    create_service,
+    create_ticket,
+    search_tickets,
+    update_ticket_status,
 )
+from storage import Storage, StorageError
 
-ARQUIVO_DADOS = (
-    Path(__file__).resolve().parent.parent / "data" / "chamados.json"
-)
-ESTILOS = {
-    ABERTO: "aberto",
-    EM_ATENDIMENTO: "em-atendimento",
-    CONCLUIDO: "concluido",
+DATA_FILE = Path(__file__).resolve().parent.parent / "data" / "tickets.json"
+
+# CSS modifier class for each status, used by the templates.
+STATUS_STYLES = {
+    "open": "open",
+    "in_progress": "in-progress",
+    "completed": "completed",
 }
 
 
-def criar_app(caminho_dados=ARQUIVO_DADOS):
+def create_app(data_path=DATA_FILE):
     app = Flask(__name__)
     app.secret_key = os.environ.get("CONECTA_SECRET_KEY") or token_hex(32)
-    armazenamento = Armazenamento(caminho_dados)
+    storage = Storage(data_path)
 
-    @app.errorhandler(ErroArmazenamento)
-    def erro_armazenamento(erro):
-        app.logger.warning("Falha de armazenamento: %s", erro)
-        return render_template("erro.html", mensagem=str(erro)), 503
+    @app.errorhandler(StorageError)
+    def handle_storage_error(error):
+        app.logger.warning("Falha de armazenamento: %s", error)
+        return render_template("error.html", message=str(error)), 503
 
     @app.get("/")
     def index():
-        base = armazenamento.ler()
-        busca_nome = request.args.get("busca_nome", "").strip()
-        filtro_status = request.args.get("filtro_status", "").strip()
-        chamados = base["chamados"]
+        data = storage.read()
+        requester_query = request.args.get("requester", "").strip()
+        status_filter = request.args.get("status", "").strip()
+        tickets = data["tickets"]
         try:
-            resultados = consultar_chamados(
-                chamados, busca_nome, filtro_status
-            )
-        except ErroDominio as erro:
-            flash(str(erro), "danger")
-            resultados = []
+            results = search_tickets(tickets, requester_query, status_filter)
+        except DomainError as error:
+            flash(str(error), "danger")
+            results = []
 
-        contagem = dict.fromkeys(TRANSICOES, 0)
-        for chamado in chamados:
-            contagem[chamado["status"]] += 1
+        counts = dict.fromkeys(ALLOWED_TRANSITIONS, 0)
+        for ticket in tickets:
+            counts[ticket["status"]] += 1
         return render_template(
             "index.html",
-            chamados=resultados,
-            contagem=contagem,
-            busca_nome=busca_nome,
-            filtro_status=filtro_status,
-            mostrar_catalogo=request.args.get("catalogo") == "1",
-            mostrar_formulario=request.args.get("novo") == "1",
-            transicoes=TRANSICOES,
-            estilos=ESTILOS,
-            servicos=base["servicos"],
-            nomes_servicos={s["id"]: s["nome"] for s in base["servicos"]},
+            tickets=results,
+            counts=counts,
+            requester_query=requester_query,
+            status_filter=status_filter,
+            show_catalog=request.args.get("catalog") == "1",
+            show_form=request.args.get("new") == "1",
+            transitions=ALLOWED_TRANSITIONS,
+            status_labels=STATUS_LABELS,
+            status_styles=STATUS_STYLES,
+            services=data["services"],
+            service_names={s["id"]: s["name"] for s in data["services"]},
         )
 
-    @app.post("/servicos/novo")
-    def novo_servico():
+    @app.post("/services/new")
+    def new_service():
         try:
-            with armazenamento.atualizar() as base:
-                cadastrar_servico(base, request.form.get("nome", ""))
-        except ErroDominio as erro:
-            flash(str(erro), "danger")
+            with storage.update() as data:
+                create_service(data, request.form.get("name", ""))
+        except DomainError as error:
+            flash(str(error), "danger")
         else:
             flash("Serviço cadastrado com sucesso!", "success")
-        return redirect(url_for("index", catalogo=1))
+        return redirect(url_for("index", catalog=1))
 
-    @app.post("/chamados/novo")
-    def novo_chamado():
+    @app.post("/tickets/new")
+    def new_ticket():
         try:
-            with armazenamento.atualizar() as base:
-                chamado = cadastrar_chamado(
-                    base,
-                    request.form.get("nome", ""),
-                    request.form.get("servico_id", ""),
-                    request.form.get("descricao", ""),
+            with storage.update() as data:
+                ticket = create_ticket(
+                    data,
+                    request.form.get("requester", ""),
+                    request.form.get("service_id", ""),
+                    request.form.get("description", ""),
                 )
-        except ErroDominio as erro:
-            flash(str(erro), "danger")
-            return redirect(url_for("index", novo=1))
-        flash(f"Chamado #{chamado['id']} cadastrado com sucesso!", "success")
+        except DomainError as error:
+            flash(str(error), "danger")
+            return redirect(url_for("index", new=1))
+        flash(f"Chamado #{ticket['id']} cadastrado com sucesso!", "success")
         return redirect(url_for("index"))
 
-    @app.post("/chamados/<chamado_id>/status")
-    def alterar_status(chamado_id):
-        situacao = request.form.get("status", "")
+    @app.post("/tickets/<ticket_id>/status")
+    def change_status(ticket_id):
+        target = request.form.get("target_status", "")
         try:
-            with armazenamento.atualizar() as base:
-                destino = mudar_status(base, chamado_id, situacao)
-        except ErroDominio as erro:
-            flash(str(erro), "danger")
+            with storage.update() as data:
+                update_ticket_status(data, ticket_id, target)
+        except DomainError as error:
+            flash(str(error), "danger")
         else:
             flash(
-                f"Chamado #{chamado_id} atualizado para {destino}.", "success"
+                f"Chamado #{ticket_id} atualizado para "
+                f"{STATUS_LABELS[target]}.",
+                "success",
             )
 
-        filtros = {
-            campo: request.form[campo]
-            for campo in ("busca_nome", "filtro_status")
-            if request.form.get(campo)
+        filters = {
+            field: request.form[field]
+            for field in ("requester", "status")
+            if request.form.get(field)
         }
-        return redirect(url_for("index", **filtros))
+        return redirect(url_for("index", **filters))
 
     return app
 
 
-app = criar_app()
+app = create_app()
 
 if __name__ == "__main__":
     app.run()

@@ -8,13 +8,13 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <header class="cabecalho py-4 mb-4">
+  <header class="page-header py-4 mb-4">
     <div class="container text-center"><h1 class="fw-bold mb-0">Conecta Campus</h1></div>
   </header>
   <main class="container">
     <div class="alert alert-danger" role="alert">
       <h2 class="h5">Dados indisponíveis</h2>
-      <p class="mb-0">{{ mensagem }}</p>
+      <p class="mb-0">{{ message }}</p>
     </div>
     <a class="btn btn-outline-primary" href="{{ url_for('index') }}">Voltar aos chamados</a>
   </main>

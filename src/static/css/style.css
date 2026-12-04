@@ -1,76 +1,76 @@
-/* ===== Cabecalho ===== */
-.cabecalho {
+/* ===== Header ===== */
+.page-header {
   background: linear-gradient(135deg, #1a56db 0%, #0e3a8a 100%);
   color: #fff;
   box-shadow: 0 2px 8px rgba(0,0,0,0.15);
 }
 
-.subtitulo {
+.subtitle {
   color: rgba(255,255,255,0.80);
   font-size: 1rem;
   letter-spacing: 0.03em;
 }
 
-/* ===== Cards de resumo ===== */
-.card-status {
+/* ===== Summary cards ===== */
+.status-card {
   border: none;
   border-left: 5px solid;
   border-radius: 10px;
 }
 
-.card-aberto {
+.status-open {
   border-left-color: #1a56db;
   background-color: #eff6ff;
 }
 
-.card-em-atendimento {
+.status-in-progress {
   border-left-color: #f59e0b;
   background-color: #fffbeb;
 }
 
-.card-concluido {
+.status-completed {
   border-left-color: #16a34a;
   background-color: #f0fdf4;
 }
 
-.icone-card {
+.card-icon {
   font-size: 2rem;
 }
 
-.card-aberto .icone-card { color: #1a56db; }
-.card-em-atendimento .icone-card { color: #f59e0b; }
-.card-concluido .icone-card { color: #16a34a; }
+.status-open .card-icon { color: #1a56db; }
+.status-in-progress .card-icon { color: #f59e0b; }
+.status-completed .card-icon { color: #16a34a; }
 
-.label-card {
+.card-label {
   font-size: 0.85rem;
   color: #6b7280;
   font-weight: 500;
 }
 
-/* ===== Badges de status ===== */
-.badge-status {
+/* ===== Status badges ===== */
+.status-badge {
   font-size: 0.78rem;
   padding: 0.4em 0.75em;
   border-radius: 20px;
   font-weight: 600;
 }
 
-.badge-aberto {
+.status-badge-open {
   background-color: #dbeafe;
   color: #1e40af;
 }
 
-.badge-em-atendimento {
+.status-badge-in-progress {
   background-color: #fef3c7;
   color: #92400e;
 }
 
-.badge-concluido {
+.status-badge-completed {
   background-color: #dcfce7;
   color: #166534;
 }
 
-/* ===== Tabela ===== */
+/* ===== Table ===== */
 .table th {
   font-size: 0.82rem;
   font-weight: 600;
@@ -83,11 +83,11 @@
   vertical-align: middle;
 }
 
-.descricao-celula {
+.description-cell {
   max-width: 220px;
 }
 
-/* ===== Geral ===== */
+/* ===== General ===== */
 body {
   background-color: #f8fafc;
 }
@@ -102,7 +102,7 @@ body {
   font-size: 0.95rem;
 }
 
-.chamado-id {
+.ticket-id {
   min-width: 7rem;
   max-width: 9rem;
   overflow-wrap: anywhere;
