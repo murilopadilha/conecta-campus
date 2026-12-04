@@ -4,8 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Conecta Campus — Sistema de Suporte de TI</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css">
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap/bootstrap.min.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='vendor/bootstrap-icons/bootstrap-icons.min.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
@@ -28,7 +28,7 @@
           <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
             {% if category == 'success' %}<i class="bi bi-check-circle-fill me-2"></i>{% else %}<i class="bi bi-exclamation-triangle-fill me-2"></i>{% endif %}
             {{ message }}
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            <button type="button" class="btn-close" aria-label="Fechar" data-bs-dismiss="alert"></button>
           </div>
         {% endfor %}
       </div>
@@ -37,37 +37,53 @@
 
   <!-- Cards de resumo -->
   <div class="row g-3 mb-4">
-    <div class="col-sm-4">
-      <div class="card card-status card-aberto h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="icone-card"><i class="bi bi-folder2-open"></i></div>
-          <div>
-            <div class="fs-2 fw-bold">{{ contagem['Aberto'] }}</div>
-            <div class="label-card">Abertos</div>
+    {% set icones = {'aberto': 'folder2-open', 'em-atendimento': 'tools', 'concluido': 'check2-circle'} %}
+    {% set rotulos = {'aberto': 'Abertos', 'em-atendimento': 'Em atendimento', 'concluido': 'Concluídos'} %}
+    {% for situacao, total in contagem.items() %}
+      {% set estilo = estilos[situacao] %}
+      <div class="col-sm-4">
+        <div class="card card-status card-{{ estilo }} h-100">
+          <div class="card-body d-flex align-items-center gap-3">
+            <div class="icone-card"><i class="bi bi-{{ icones[estilo] }}"></i></div>
+            <div>
+              <div class="fs-2 fw-bold">{{ total }}</div>
+              <div class="label-card">{{ rotulos[estilo] }}</div>
+            </div>
           </div>
         </div>
       </div>
+    {% endfor %}
+  </div>
+
+  <div class="card mb-4 shadow-sm" id="servicos">
+    <div class="card-header d-flex justify-content-between align-items-center">
+      <span class="fw-semibold"><i class="bi bi-list-ul me-2"></i>Serviços de suporte</span>
+      <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="collapse"
+              data-bs-target="#catalogoServicos" aria-expanded="{{ 'true' if mostrar_catalogo else 'false' }}"
+              aria-controls="catalogoServicos">
+        Ver catálogo e cadastrar
+      </button>
     </div>
-    <div class="col-sm-4">
-      <div class="card card-status card-em-atendimento h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="icone-card"><i class="bi bi-tools"></i></div>
-          <div>
-            <div class="fs-2 fw-bold">{{ contagem['Em atendimento'] }}</div>
-            <div class="label-card">Em Atendimento</div>
+    <div class="collapse{% if mostrar_catalogo %} show{% endif %}" id="catalogoServicos">
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('novo_servico') }}" class="row g-2 align-items-end" novalidate>
+          <div class="col-sm">
+            <label for="nomeServico" class="form-label">Nome do serviço</label>
+            <input id="nomeServico" name="nome" class="form-control" required>
           </div>
-        </div>
-      </div>
-    </div>
-    <div class="col-sm-4">
-      <div class="card card-status card-concluido h-100">
-        <div class="card-body d-flex align-items-center gap-3">
-          <div class="icone-card"><i class="bi bi-check2-circle"></i></div>
-          <div>
-            <div class="fs-2 fw-bold">{{ contagem['Concluído'] }}</div>
-            <div class="label-card">Concluídos</div>
+          <div class="col-sm-auto">
+            <button type="submit" class="btn btn-primary">Cadastrar serviço</button>
           </div>
-        </div>
+        </form>
+        {% if servicos %}
+          <ul class="list-group list-group-flush mt-3">
+            {% for servico in servicos %}
+              <li class="list-group-item px-0">{{ servico.nome }}</li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="text-muted mt-3 mb-0">Nenhum serviço cadastrado.</p>
+        {% endif %}
       </div>
     </div>
   </div>
@@ -76,11 +92,13 @@
   <div class="card mb-4 shadow-sm">
     <div class="card-header d-flex justify-content-between align-items-center">
       <span class="fw-semibold"><i class="bi bi-plus-circle me-2"></i>Novo Chamado</span>
-      <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse" data-bs-target="#formNovoChamado">
+      <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="collapse"
+              data-bs-target="#formNovoChamado" aria-expanded="{{ 'true' if mostrar_formulario else 'false' }}"
+              aria-controls="formNovoChamado">
         <i class="bi bi-plus-lg me-1"></i>Abrir formulário
       </button>
     </div>
-    <div class="collapse" id="formNovoChamado">
+    <div class="collapse{% if mostrar_formulario %} show{% endif %}" id="formNovoChamado">
       <div class="card-body">
         <form method="POST" action="{{ url_for('novo_chamado') }}" novalidate>
           <div class="row g-3">
@@ -89,17 +107,12 @@
               <input type="text" class="form-control" id="nome" name="nome" placeholder="Ex.: Maria Silva" required>
             </div>
             <div class="col-md-6">
-              <label for="tipo_problema" class="form-label fw-semibold">Tipo de problema <span class="text-danger">*</span></label>
-              <select class="form-select" id="tipo_problema" name="tipo_problema" required>
+              <label for="servico_id" class="form-label fw-semibold">Serviço de suporte <span class="text-danger">*</span></label>
+              <select class="form-select" id="servico_id" name="servico_id" required>
                 <option value="">Selecione...</option>
-                <option>Computador não liga</option>
-                <option>Sem acesso à internet</option>
-                <option>Impressora com defeito</option>
-                <option>Sistema lento</option>
-                <option>Problema com e-mail</option>
-                <option>Acesso ao sistema bloqueado</option>
-                <option>Projetor não funciona</option>
-                <option>Outro</option>
+                {% for servico in servicos %}
+                  <option value="{{ servico.id }}">{{ servico.nome }}</option>
+                {% endfor %}
               </select>
             </div>
             <div class="col-12">
@@ -131,7 +144,7 @@
             <label for="filtro_status" class="form-label">Filtrar por status</label>
             <select class="form-select" id="filtro_status" name="filtro_status">
               <option value="">Todos os status</option>
-              {% for s in status_validos %}
+              {% for s in transicoes %}
                 <option value="{{ s }}" {% if filtro_status == s %}selected{% endif %}>{{ s }}</option>
               {% endfor %}
             </select>
@@ -160,7 +173,7 @@
             <tr>
               <th class="ps-3">#</th>
               <th>Solicitante</th>
-              <th>Tipo</th>
+              <th>Serviço</th>
               <th>Descrição</th>
               <th>Status</th>
               <th>Abertura</th>
@@ -170,33 +183,38 @@
           <tbody>
             {% for chamado in chamados %}
             <tr>
-              <td class="ps-3 text-muted small fw-semibold">{{ chamado.id }}</td>
+              <td class="ps-3 text-muted small fw-semibold chamado-id">{{ chamado.id }}</td>
               <td class="fw-semibold">{{ chamado.nome }}</td>
-              <td class="small">{{ chamado.tipo_problema }}</td>
+              <td class="small">{{ nomes_servicos[chamado.servico_id] }}</td>
               <td class="small text-muted descricao-celula">
                 <span class="descricao-resumida">{{ chamado.descricao[:60] }}{% if chamado.descricao|length > 60 %}…{% endif %}</span>
                 <button class="btn btn-link btn-sm p-0 ms-1 ver-descricao"
                         data-bs-toggle="modal" data-bs-target="#modalDescricao"
                         data-id="{{ chamado.id }}"
                         data-nome="{{ chamado.nome }}"
-                        data-tipo="{{ chamado.tipo_problema }}"
+                        data-tipo="{{ nomes_servicos[chamado.servico_id] }}"
                         data-descricao="{{ chamado.descricao }}">
                   ver mais
                 </button>
               </td>
               <td>
-                <span class="badge badge-status badge-{{ chamado.status | replace(' ', '-') | lower | replace('í', 'i') }}">
+                <span class="badge badge-status badge-{{ estilos[chamado.status] }}">
                   {{ chamado.status }}
                 </span>
               </td>
               <td class="small text-muted">{{ chamado.criado_em }}</td>
               <td class="text-center">
-                <button class="btn btn-sm btn-outline-secondary alterar-status-btn"
-                        data-bs-toggle="modal" data-bs-target="#modalStatus"
-                        data-id="{{ chamado.id }}"
-                        data-status="{{ chamado.status }}">
-                  <i class="bi bi-pencil-square me-1"></i>Status
-                </button>
+                {% set destino = transicoes[chamado.status] %}
+                {% if destino %}
+                  <button type="button" class="btn btn-sm btn-outline-secondary alterar-status-btn"
+                          data-bs-toggle="modal" data-bs-target="#modalStatus"
+                          data-id="{{ chamado.id }}" data-destino="{{ destino }}"
+                          data-url="{{ url_for('alterar_status', chamado_id=chamado.id) }}">
+                    <i class="bi bi-pencil-square me-1"></i>Status
+                  </button>
+                {% else %}
+                  <span class="text-muted" aria-label="Sem próxima situação">—</span>
+                {% endif %}
               </td>
             </tr>
             {% endfor %}
@@ -227,12 +245,12 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-file-text me-2"></i>Detalhes do Chamado</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" aria-label="Fechar" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
         <p><strong>ID:</strong> <span id="modal-id" class="text-muted"></span></p>
         <p><strong>Solicitante:</strong> <span id="modal-nome"></span></p>
-        <p><strong>Tipo:</strong> <span id="modal-tipo"></span></p>
+        <p><strong>Serviço:</strong> <span id="modal-tipo"></span></p>
         <p class="mb-1"><strong>Descrição:</strong></p>
         <div id="modal-descricao" class="p-3 bg-light rounded small"></div>
       </div>
@@ -249,17 +267,15 @@
     <div class="modal-content">
       <div class="modal-header">
         <h5 class="modal-title"><i class="bi bi-arrow-repeat me-2"></i>Alterar Status</h5>
-        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        <button type="button" class="btn-close" aria-label="Fechar" data-bs-dismiss="modal"></button>
       </div>
       <form id="formAlterarStatus" method="POST">
         <div class="modal-body">
           <p class="small text-muted mb-3">Chamado <strong id="modal-status-id"></strong></p>
-          <label class="form-label fw-semibold">Novo status</label>
-          <select class="form-select" name="status" id="selectNovoStatus">
-            {% for s in status_validos %}
-              <option value="{{ s }}">{{ s }}</option>
-            {% endfor %}
-          </select>
+          <p class="mb-0">Nova situação <strong id="modal-status-destino"></strong></p>
+          <input type="hidden" name="status" id="destinoStatus">
+          <input type="hidden" name="busca_nome" value="{{ busca_nome }}">
+          <input type="hidden" name="filtro_status" value="{{ filtro_status }}">
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -274,7 +290,7 @@
   Conecta Campus &mdash; Sistema de Suporte de TI
 </footer>
 
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="{{ url_for('static', filename='vendor/bootstrap/bootstrap.bundle.min.js') }}"></script>
 <script>
   // Modal de descrição completa
   document.querySelectorAll('.ver-descricao').forEach(btn => {
@@ -290,11 +306,10 @@
   document.querySelectorAll('.alterar-status-btn').forEach(btn => {
     btn.addEventListener('click', () => {
       const id = btn.dataset.id;
-      const statusAtual = btn.dataset.status;
       document.getElementById('modal-status-id').textContent = '#' + id;
-      document.getElementById('formAlterarStatus').action = '/chamados/' + id + '/status';
-      const sel = document.getElementById('selectNovoStatus');
-      sel.value = statusAtual;
+      document.getElementById('formAlterarStatus').action = btn.dataset.url;
+      document.getElementById('modal-status-destino').textContent = btn.dataset.destino;
+      document.getElementById('destinoStatus').value = btn.dataset.destino;
     });
   });
 </script>
