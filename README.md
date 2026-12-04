@@ -1,130 +1,167 @@
 # Conecta Campus — Suporte de TI
 
-Trabalho G2 da disciplina **Projeto de Programação**. O produto mínimo executável
-permite cadastrar serviços de suporte de TI e registrar, consultar e acompanhar
-chamados de alunos, professores e funcionários.
+## 1. Objetivo
 
-## Tecnologias
+Produto mínimo executável do trabalho G2 da disciplina **Projeto de
+Programação**, para o recorte **Solicitação de Suporte de Tecnologia da
+Informação**. A aplicação permite cadastrar os serviços de suporte oferecidos
+e registrar, consultar e acompanhar os chamados abertos por alunos,
+professores e funcionários.
 
-- Python **3.13.3** e Flask **3.0.3** no ambiente validado.
-- Jinja2 **3.1.6** na instalação validada, como dependência do Flask.
-- HTML, CSS, JavaScript, Bootstrap **5.3.2** e Bootstrap Icons **1.11.3**.
-  Os recursos usados e suas licenças MIT estão em `src/static/vendor/`.
-- JSON em UTF-8 para armazenamento. Os testes usam `unittest`, da biblioteca
-  padrão do Python.
+## 2. Funcionalidades
 
-## Instalação
+- Cadastrar e listar os serviços de suporte disponíveis.
+- Abrir um chamado informando solicitante, serviço, descrição e situação
+  inicial (**Aberto**).
+- Consultar chamados por solicitante e por situação, de forma combinada.
+- Avançar a situação do chamado em **Aberto → Em atendimento → Concluído**.
+- Impedir operações inválidas (campos vazios, serviço inexistente, serviço
+  duplicado e mudança de situação não permitida).
+- Exibir mensagens claras de sucesso e de erro.
 
-Na pasta que contém este README, crie e ative um ambiente virtual.
+## 3. Tecnologias
 
-**macOS ou Linux**
+- **Python 3.13.3** e **Flask 3.0.3** (ambiente de validação).
+- **Jinja2 3.1.6**, instalado como dependência do Flask.
+- **Bootstrap 5.3.2** e **Bootstrap Icons 1.11.3** para a interface, servidos
+  localmente a partir de `src/static/vendor/` (licença MIT incluída em cada
+  pasta). A aplicação funciona sem acesso à internet.
+- **JSON em UTF-8** para o armazenamento local dos dados.
+- **unittest** (biblioteca padrão) para os testes automatizados.
+
+## 4. Estrutura do projeto
+
+```text
+README.md
+src/
+  app.py               Configuração do Flask, rotas e integração com a interface
+  domain.py            Catálogo, chamados, consultas e regras de transição
+  storage.py           Validação e persistência dos dados em arquivo
+  requirements.txt     Dependências da aplicação
+  templates/           Páginas Jinja2
+  static/              CSS próprio e recursos locais do Bootstrap
+  tests/               Testes automatizados (unittest)
+docs/
+  modelagem.pdf        Modelagem da solução
+  contribuicoes.pdf    Contribuições dos integrantes
+data/                  Criada automaticamente na primeira gravação
+```
+
+## 5. Pré-requisitos
+
+- Python 3.13 (ou versão 3 compatível) instalado.
+- Acesso ao PyPI apenas na instalação inicial das dependências.
+
+Verifique a instalação do Python:
+
+**macOS / Linux**
 
 ```bash
-python3 -m venv .venv
-source .venv/bin/activate
+python3 --version
 ```
 
 **Windows (Prompt de Comando)**
 
 ```bat
-py -3 -m venv .venv
-.venv\Scripts\activate.bat
+py -3 --version
 ```
 
-Instale as dependências com o ambiente ativo.
+## 6. Instalação e execução
+
+Todos os comandos são executados **na pasta que contém este README** (a raiz
+do projeto), salvo indicação em contrário.
+
+### macOS / Linux
 
 ```bash
+# 1. Criar e ativar o ambiente virtual
+python3 -m venv .venv
+source .venv/bin/activate
+
+# 2. Instalar as dependências
 python -m pip install -r src/requirements.txt
+
+# 3. Iniciar a aplicação
+python src/app.py
 ```
 
-O acesso ao PyPI é necessário na instalação inicial. Depois dela, a aplicação
-e seus recursos de interface funcionam offline.
+### Windows (Prompt de Comando)
 
-## Executar e testar
+```bat
+rem 1. Criar e ativar o ambiente virtual
+py -3 -m venv .venv
+.venv\Scripts\activate.bat
 
-A partir da pasta que contém o README, execute os comandos com o ambiente virtual ativo.
+rem 2. Instalar as dependências
+python -m pip install -r src\requirements.txt
+
+rem 3. Iniciar a aplicação
+python src\app.py
+```
+
+Com a aplicação em execução, abra <http://127.0.0.1:5000> no navegador.
+Para encerrar, pressione `Ctrl+C` no terminal.
+
+## 7. Dados de exemplo e utilização
+
+Com a aplicação aberta no navegador:
+
+1. **Cadastrar um serviço** — em *Serviços de suporte*, abra o catálogo,
+   informe `Acesso ao Wi-Fi do laboratório` e cadastre. O serviço passa a
+   aparecer na lista.
+2. **Cadastrar um chamado** — em *Novo Chamado*, informe o solicitante
+   `Maria Silva`, selecione o serviço cadastrado e descreva
+   `O computador da sala 12 não conecta ao Wi-Fi`. O chamado é criado como
+   **Aberto**.
+3. **Consultar por solicitante** — no campo de pesquisa, digite `maria`. A
+   busca aceita partes do nome e ignora maiúsculas e minúsculas.
+4. **Consultar por situação** — no filtro de situação, selecione `Aberto`.
+   Os dois critérios podem ser combinados.
+5. **Alterar a situação** — altere o chamado para **Em atendimento** e, em
+   seguida, para **Concluído**.
+6. **Operação inválida** — tente cadastrar o mesmo serviço com outra
+   capitalização, ou abrir um chamado sem descrição. A aplicação recusa a
+   operação e exibe a mensagem de erro correspondente.
+
+## 8. Persistência dos dados
+
+Os serviços e chamados são gravados juntos em **`data/tickets.json`**
+(JSON em UTF-8), na raiz do projeto. O arquivo é criado na primeira gravação
+bem-sucedida; enquanto ele não existe, a aplicação usa um catálogo inicial de
+serviços e uma lista de chamados vazia.
+
+O arquivo é validado a cada leitura. Se estiver ausente, a aplicação começa do
+catálogo inicial; se estiver corrompido ou com estrutura incompatível, a
+operação é interrompida com uma mensagem e o conteúdo é preservado. A gravação
+é feita em um arquivo temporário no mesmo diretório e depois substitui o
+original, evitando perda de dados em caso de falha durante a escrita.
+
+## 9. Execução dos testes
+
+Os testes usam dados temporários e não alteram o arquivo `data/tickets.json`.
+Com o ambiente virtual ativo, execute a partir da pasta `src`:
+
+**macOS / Linux**
 
 ```bash
 cd src
-python app.py
-```
-
-Abra [http://127.0.0.1:5000](http://127.0.0.1:5000) no navegador.
-Para encerrar, pressione `Ctrl+C`. Rode os testes ainda na pasta `src/`.
-
-```bash
 python -m unittest discover -s tests -v
 ```
 
-O modo debug fica desativado por padrão. Durante o desenvolvimento local,
-é possível ativá-lo explicitamente com `python -m flask --app app run --debug`.
-A aplicação gera uma chave de sessão aleatória por execução. A variável
-`CONECTA_SECRET_KEY` permite configurar uma chave estável, se necessário.
+**Windows (Prompt de Comando)**
 
-## Dados de exemplo e demonstração
-
-1. Em **Serviços de suporte**, abra o catálogo. Cadastre **Acesso ao Wi-Fi do
-   laboratório** e confira se o serviço aparece na lista.
-2. Em **Novo Chamado**, informe **Maria Silva**, selecione o serviço cadastrado
-   e digite **O computador da sala 12 não conecta ao Wi-Fi.** O chamado
-   aparecerá como **Aberto**.
-3. Pesquise por **maria**, filtre por **Aberto** e depois combine os dois
-   critérios. A busca por nome aceita partes do nome e ignora maiúsculas e
-   minúsculas.
-4. Altere para **Em atendimento** e depois para **Concluído**. Se o filtro de
-   situação deixar de incluir o chamado, selecione a nova situação ou limpe o
-   filtro. Use **ver mais** para conferir a descrição completa.
-5. Tente cadastrar o mesmo serviço com outra capitalização ou deixar a
-   descrição de um chamado em branco. A mensagem deve indicar o erro.
-
-## Regras e armazenamento
-
-- O catálogo inicial reúne os oito tipos da versão original. O nome do serviço
-  é obrigatório e deve ser único após retirar espaços nas extremidades e
-  ignorar maiúsculas e minúsculas. Cada serviço tem um ID estável.
-- O chamado exige nome do solicitante, serviço existente e descrição. A data
-  usa o horário local da máquina. Novos chamados recebem UUID completo e
-  começam em **Aberto**.
-- As únicas mudanças permitidas são **Aberto → Em atendimento** e
-  **Em atendimento → Concluído**. O servidor rejeita saltos, retrocessos,
-  repetições, situações desconhecidas e mudanças de chamados inexistentes.
-- Serviços e chamados são gravados juntos em `data/chamados.json`, na pasta
-  que contém o README. Sem arquivo, a aplicação usa o catálogo inicial e uma
-  lista de chamados vazia. O arquivo é criado na primeira gravação bem-sucedida.
-- A versão anterior gravava uma lista de chamados com o tipo em texto nesse
-  mesmo caminho. A aplicação adapta esses registros em memória, reaproveita
-  serviços equivalentes e incorpora tipos antigos que ainda não estão no
-  catálogo. A conversão chega ao disco na primeira operação bem-sucedida. IDs
-  antigos são mantidos. Se dois chamados antigos tiverem o mesmo ID, o primeiro
-  o conserva e os seguintes recebem identificadores estáveis distintos. A
-  leitura isolada não regrava o arquivo.
-- O arquivo é validado ao carregar. Um erro de leitura ou formato interrompe a
-  operação com uma mensagem e preserva o arquivo. A gravação usa um temporário
-  no mesmo diretório e substitui o arquivo original após concluir a escrita.
-
-## Limitações conhecidas
-
-A aplicação foi projetada para execução local com **um processo Flask**.
-A trava coordena as requisições desse processo. Execuções simultâneas em
-processos diferentes usando o mesmo JSON podem perder atualizações. A operação
-precisa de permissão de escrita na pasta do arquivo. Em caso de corrupção,
-a recuperação depende de restaurar uma cópia válida. O solicitante é
-identificado pelo nome informado no chamado.
-
-## Estrutura
-
-```text
-README.md
-src/
-  app.py               Configuração, rotas e integração com a interface
-  dominio.py           Catálogo, chamados, consultas e transições
-  armazenamento.py     Validação, migração na leitura e persistência
-  requirements.txt
-  templates/
-  static/
-  tests/
-docs/
-  modelagem.pdf
-  contribuicoes.pdf    Pendente de preenchimento pelo grupo
-data/                  Criada na primeira gravação bem-sucedida
+```bat
+cd src
+python -m unittest discover -s tests -v
 ```
+
+## 10. Limitações conhecidas
+
+- A aplicação foi projetada para execução local em **um único processo**.
+  O acesso concorrente é coordenado dentro desse processo; executar vários
+  processos sobre o mesmo arquivo pode causar perda de atualizações.
+- É necessária permissão de escrita na pasta do arquivo de dados. Em caso de
+  corrupção do arquivo, a recuperação depende de restaurar uma cópia válida.
+- O solicitante é identificado apenas pelo nome informado no chamado; não há
+  cadastro de usuários nem autenticação.
+- A data e a hora de abertura usam o relógio local da máquina.
