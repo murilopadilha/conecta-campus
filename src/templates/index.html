@@ -183,14 +183,15 @@
           <tbody>
             {% for ticket in tickets %}
             <tr>
-              <td class="ps-3 text-muted small fw-semibold ticket-id">{{ ticket.id }}</td>
+              <td class="ps-3 text-muted small fw-semibold ticket-id">
+                <span title="{{ ticket.id }}">#{{ ticket.id[:8] }}</span>
+              </td>
               <td class="fw-semibold">{{ ticket.requester }}</td>
               <td class="small">{{ service_names[ticket.service_id] }}</td>
               <td class="small text-muted description-cell">
                 <span class="description-short">{{ ticket.description[:60] }}{% if ticket.description|length > 60 %}…{% endif %}</span>
                 <button class="btn btn-link btn-sm p-0 ms-1 view-description"
                         data-bs-toggle="modal" data-bs-target="#descriptionModal"
-                        data-id="{{ ticket.id }}"
                         data-requester="{{ ticket.requester }}"
                         data-service="{{ service_names[ticket.service_id] }}"
                         data-description="{{ ticket.description }}">
@@ -250,7 +251,6 @@
         <button type="button" class="btn-close" aria-label="Fechar" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body">
-        <p><strong>ID:</strong> <span id="modalId" class="text-muted"></span></p>
         <p><strong>Solicitante:</strong> <span id="modalRequester"></span></p>
         <p><strong>Serviço:</strong> <span id="modalService"></span></p>
         <p class="mb-1"><strong>Descrição:</strong></p>
@@ -274,7 +274,7 @@
       <form id="changeStatusForm" method="POST">
         <div class="modal-body">
           <p class="small text-muted mb-3">Chamado <strong id="statusModalId"></strong></p>
-          <p class="mb-0">Nova situação <strong id="statusModalTarget"></strong></p>
+          <p class="mb-0">Nova situação: <strong id="statusModalTarget"></strong></p>
           <input type="hidden" name="target_status" id="statusTarget">
           <input type="hidden" name="requester" value="{{ requester_query }}">
           <input type="hidden" name="status" value="{{ status_filter }}">
@@ -297,7 +297,6 @@
   // Modal de descrição completa
   document.querySelectorAll('.view-description').forEach(button => {
     button.addEventListener('click', () => {
-      document.getElementById('modalId').textContent = button.dataset.id;
       document.getElementById('modalRequester').textContent = button.dataset.requester;
       document.getElementById('modalService').textContent = button.dataset.service;
       document.getElementById('modalDescription').textContent = button.dataset.description;
@@ -307,7 +306,7 @@
   // Modal de alterar situação
   document.querySelectorAll('.change-status-btn').forEach(button => {
     button.addEventListener('click', () => {
-      document.getElementById('statusModalId').textContent = '#' + button.dataset.id;
+      document.getElementById('statusModalId').textContent = '#' + button.dataset.id.slice(0, 8);
       document.getElementById('changeStatusForm').action = button.dataset.url;
       document.getElementById('statusModalTarget').textContent = button.dataset.targetLabel;
       document.getElementById('statusTarget').value = button.dataset.target;

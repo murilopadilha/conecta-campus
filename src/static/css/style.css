@@ -103,7 +103,5 @@ body {
 }
 
 .ticket-id {
-  min-width: 7rem;
-  max-width: 9rem;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }

@@ -80,7 +80,7 @@ def create_app(data_path=DATA_FILE):
     def new_ticket():
         try:
             with storage.update() as data:
-                ticket = create_ticket(
+                create_ticket(
                     data,
                     request.form.get("requester", ""),
                     request.form.get("service_id", ""),
@@ -89,7 +89,7 @@ def create_app(data_path=DATA_FILE):
         except DomainError as error:
             flash(str(error), "danger")
             return redirect(url_for("index", new=1))
-        flash(f"Chamado #{ticket['id']} cadastrado com sucesso!", "success")
+        flash("Chamado cadastrado com sucesso!", "success")
         return redirect(url_for("index"))
 
     @app.post("/tickets/<ticket_id>/status")
@@ -102,8 +102,7 @@ def create_app(data_path=DATA_FILE):
             flash(str(error), "danger")
         else:
             flash(
-                f"Chamado #{ticket_id} atualizado para "
-                f"{STATUS_LABELS[target]}.",
+                f"Chamado atualizado para {STATUS_LABELS[target]}.",
                 "success",
             )
 
